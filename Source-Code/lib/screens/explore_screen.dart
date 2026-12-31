@@ -21,12 +21,13 @@ class _ExploreScreenState extends State<ExploreScreen> {
   final _searchController = TextEditingController();
   late final DatabaseRepository _repository = widget._repository ?? BackendDatabaseRepository();
 
-  String _selectedFilter = 'All';
+  String _typeFilter = 'All'; // All, Missing, Found
+  String _statusFilter = 'All'; // All, Active, Matched, Reunited
+  String _areaFilter = 'All';
+  String _sortBy = 'Newest'; // Newest, Name
   bool _isLoading = false;
   String? _dbError;
   List<PetReport>? _remoteReports;
-
-  static const _filters = ['All', 'Missing', 'Found', 'Matched', 'Reunited', 'Dog', 'Cat'];
 
   @override
   void initState() {
@@ -40,6 +41,23 @@ class _ExploreScreenState extends State<ExploreScreen> {
   void dispose() {
     _searchController.dispose();
     super.dispose();
+  }
+
+  bool get _hasActiveFilters =>
+      _searchController.text.trim().isNotEmpty ||
+      _typeFilter != 'All' ||
+      _statusFilter != 'All' ||
+      _areaFilter != 'All' ||
+      _sortBy != 'Newest';
+
+  void _clearFilters() {
+    _searchController.clear();
+    setState(() {
+      _typeFilter = 'All';
+      _statusFilter = 'All';
+      _areaFilter = 'All';
+      _sortBy = 'Newest';
+    });
   }
 
   Future<void> _refresh() async {
@@ -69,23 +87,31 @@ class _ExploreScreenState extends State<ExploreScreen> {
     }
   }
 
-  List<PetReport> _filterReports(List<PetReport> reports) {
+  List<PetReport> _filterAndSort(List<PetReport> reports) {
     final query = _searchController.text.trim().toLowerCase();
-    return reports.where((r) {
-      final matchesFilter = _selectedFilter == 'All' ||
-          (_selectedFilter == 'Missing' && r.type == ReportType.missing && r.status != ReportStatus.reunited) ||
-          (_selectedFilter == 'Found' && r.type == ReportType.found) ||
-          (_selectedFilter == 'Matched' && r.status == ReportStatus.matched) ||
-          (_selectedFilter == 'Reunited' && r.status == ReportStatus.reunited) ||
-          r.species == _selectedFilter;
+    final filtered = reports.where((r) {
+      final matchesType = _typeFilter == 'All' ||
+          (_typeFilter == 'Missing' && r.type == ReportType.missing) ||
+          (_typeFilter == 'Found' && r.type == ReportType.found);
+      final matchesStatus = _statusFilter == 'All' ||
+          (_statusFilter == 'Active' && r.status == ReportStatus.active) ||
+          (_statusFilter == 'Matched' && r.status == ReportStatus.matched) ||
+          (_statusFilter == 'Reunited' && r.status == ReportStatus.reunited);
+      final matchesArea = _areaFilter == 'All' || r.area == _areaFilter;
       final matchesQuery = query.isEmpty ||
           r.name.toLowerCase().contains(query) ||
+          r.species.toLowerCase().contains(query) ||
           r.breed.toLowerCase().contains(query) ||
-          r.area.toLowerCase().contains(query) ||
           r.color.toLowerCase().contains(query) ||
+          r.area.toLowerCase().contains(query) ||
           r.description.toLowerCase().contains(query);
-      return matchesFilter && matchesQuery;
+      return matchesType && matchesStatus && matchesArea && matchesQuery;
     }).toList();
+
+    if (_sortBy == 'Name') {
+      filtered.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+    }
+    return filtered;
   }
 
   Color _statusColor(PetReport r) {
@@ -103,7 +129,8 @@ class _ExploreScreenState extends State<ExploreScreen> {
       listenable: ReportStore.instance,
       builder: (context, _) {
         final source = _remoteReports ?? ReportStore.instance.reports;
-        final items = _filterReports(source);
+        final areas = ['All', ...{for (final r in source) r.area}];
+        final items = _filterAndSort(source);
 
         return RefreshIndicator(
           onRefresh: _refresh,
@@ -115,6 +142,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                 children: [
                   Expanded(
                     child: AppSearchField(
+                      hint: 'Search name, species, breed, colour...',
                       controller: _searchController,
                       onChanged: (_) => setState(() {}),
                       onClear: () => setState(() {}),
@@ -128,22 +156,58 @@ class _ExploreScreenState extends State<ExploreScreen> {
                   ),
                 ],
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 10),
               SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
                 child: Row(
-                  children: _filters.map((filter) {
-                    final selected = _selectedFilter == filter;
-                    return Padding(
-                      padding: const EdgeInsets.only(right: 8),
-                      child: FilterChip(
-                        label: Text(filter),
-                        selected: selected,
-                        onSelected: (_) => setState(() => _selectedFilter = filter),
-                      ),
-                    );
-                  }).toList(),
+                  children: [
+                    ...['All', 'Missing', 'Found'].map((t) => Padding(
+                          padding: const EdgeInsets.only(right: 6),
+                          child: FilterChip(
+                            label: Text(t),
+                            selected: _typeFilter == t,
+                            onSelected: (_) => setState(() => _typeFilter = t),
+                          ),
+                        )),
+                    ...['Active', 'Matched', 'Reunited'].map((s) => Padding(
+                          padding: const EdgeInsets.only(right: 6),
+                          child: FilterChip(
+                            label: Text(s),
+                            selected: _statusFilter == s,
+                            onSelected: (_) => setState(() => _statusFilter = _statusFilter == s ? 'All' : s),
+                          ),
+                        )),
+                  ],
                 ),
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  DropdownButton<String>(
+                    value: areas.contains(_areaFilter) ? _areaFilter : 'All',
+                    underline: const SizedBox.shrink(),
+                    items: areas.map((a) => DropdownMenuItem(value: a, child: Text('Area: $a'))).toList(),
+                    onChanged: (v) => setState(() => _areaFilter = v ?? 'All'),
+                  ),
+                  DropdownButton<String>(
+                    value: _sortBy,
+                    underline: const SizedBox.shrink(),
+                    items: const [
+                      DropdownMenuItem(value: 'Newest', child: Text('Sort: Newest')),
+                      DropdownMenuItem(value: 'Name', child: Text('Sort: Name (A–Z)')),
+                    ],
+                    onChanged: (v) => setState(() => _sortBy = v ?? 'Newest'),
+                  ),
+                  if (_hasActiveFilters)
+                    TextButton.icon(
+                      onPressed: _clearFilters,
+                      icon: const Icon(Icons.clear_all_rounded, size: 18),
+                      label: const Text('Clear'),
+                    ),
+                ],
               ),
               if (_dbError != null) ...[
                 const SizedBox(height: 10),
@@ -153,21 +217,10 @@ class _ExploreScreenState extends State<ExploreScreen> {
                   child: Text(_dbError!, style: TextStyle(color: colors.onErrorContainer, fontSize: 12.5)),
                 ),
               ],
-              const SizedBox(height: 14),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    '${items.length} report${items.length == 1 ? '' : 's'}',
-                    style: textTheme.labelLarge?.copyWith(color: colors.onSurfaceVariant),
-                  ),
-                  if (_isLoading)
-                    const SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    ),
-                ],
+              const SizedBox(height: 10),
+              Text(
+                '${items.length} report${items.length == 1 ? '' : 's'}',
+                style: textTheme.labelLarge?.copyWith(color: colors.onSurfaceVariant),
               ),
               const SizedBox(height: 10),
               if (_isLoading && items.isEmpty)
@@ -180,15 +233,22 @@ class _ExploreScreenState extends State<ExploreScreen> {
                   padding: const EdgeInsets.all(28),
                   child: Column(
                     children: [
-                      Icon(Icons.pets_outlined, size: 42, color: colors.outline),
+                      Icon(Icons.search_off_rounded, size: 42, color: colors.outline),
                       const SizedBox(height: 10),
-                      Text('No reports available', style: textTheme.titleMedium),
+                      Text('No matching reports', style: textTheme.titleMedium),
                       const SizedBox(height: 4),
                       Text(
-                        'Try clearing your search, switching filters, or pull down to refresh.',
+                        'Try adjusting your search or clearing active filters.',
                         textAlign: TextAlign.center,
                         style: textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
                       ),
+                      if (_hasActiveFilters) ...[
+                        const SizedBox(height: 12),
+                        OutlinedButton(
+                          onPressed: _clearFilters,
+                          child: const Text('Clear all filters'),
+                        ),
+                      ],
                     ],
                   ),
                 )
