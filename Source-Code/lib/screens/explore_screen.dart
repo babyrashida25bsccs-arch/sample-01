@@ -6,6 +6,7 @@ import '../services/report_store.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_card.dart';
 import '../widgets/app_text_field.dart';
+import 'report_detail_screen.dart';
 
 class ExploreScreen extends StatefulWidget {
   const ExploreScreen({super.key, DatabaseRepository? repository}) : _repository = repository;
@@ -198,6 +199,11 @@ class _ExploreScreenState extends State<ExploreScreen> {
                     padding: const EdgeInsets.only(bottom: 12),
                     child: AppCard(
                       padding: EdgeInsets.zero,
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => ReportDetailScreen(report: r, isOwner: true),
+                        ),
+                      ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
