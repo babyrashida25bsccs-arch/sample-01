@@ -1,0 +1,95 @@
+import '../models/pet_report.dart';
+
+abstract final class SeedData {
+  static const List<PetReport> reports = [
+    PetReport(
+      id: 'rep-01',
+      type: ReportType.missing,
+      status: ReportStatus.active,
+      name: 'Max',
+      species: 'Dog',
+      breed: 'Golden Retriever',
+      color: 'Golden',
+      area: 'City Park',
+      timeAgo: '2h ago',
+      description: 'Wearing a blue nylon collar with a small silver bell.',
+      matchScore: 82,
+    ),
+    PetReport(
+      id: 'rep-02',
+      type: ReportType.found,
+      status: ReportStatus.active,
+      name: 'Tabby Cat',
+      species: 'Cat',
+      breed: 'Domestic Shorthair',
+      color: 'Brown Tabby',
+      area: 'Oak Street Market',
+      timeAgo: '5h ago',
+      description: 'Friendly, no collar, spotted near the bakery entrance.',
+    ),
+    PetReport(
+      id: 'rep-03',
+      type: ReportType.missing,
+      status: ReportStatus.active,
+      name: 'Rocky',
+      species: 'Dog',
+      breed: 'Labrador',
+      color: 'Black',
+      area: 'Central Bus Stand',
+      timeAgo: '8h ago',
+      description: 'Responds to name, small white patch on chest.',
+    ),
+    PetReport(
+      id: 'rep-04',
+      type: ReportType.found,
+      status: ReportStatus.matched,
+      name: 'Golden Dog',
+      species: 'Dog',
+      breed: 'Retriever Mix',
+      color: 'Golden',
+      area: 'Park Avenue',
+      timeAgo: '45m ago',
+      description: 'Very calm, wearing a faded blue collar.',
+      matchScore: 82,
+    ),
+    PetReport(
+      id: 'rep-05',
+      type: ReportType.missing,
+      status: ReportStatus.active,
+      name: 'Milo',
+      species: 'Cat',
+      breed: 'Persian',
+      color: 'White',
+      area: 'Lakeside Road',
+      timeAgo: '1d ago',
+      description: 'Indoor cat, shy around loud noises.',
+    ),
+    PetReport(
+      id: 'rep-06',
+      type: ReportType.missing,
+      status: ReportStatus.reunited,
+      name: 'Bella',
+      species: 'Dog',
+      breed: 'Beagle',
+      color: 'Tricolor',
+      area: 'Greenfield Colony',
+      timeAgo: '1d ago',
+      description: 'Safely reunited with family thanks to a neighbor sighting!',
+    ),
+  ];
+
+  static const List<Map<String, String>> safetyTips = [
+    {
+      'title': 'Check nearby shelters',
+      'body': 'Call local vets and animal shelters within 5 km with your pet photo.',
+    },
+    {
+      'title': 'Search at dusk & dawn',
+      'body': 'Shy pets often come out when streets are quieter during early morning or evening.',
+    },
+    {
+      'title': 'Protect your privacy',
+      'body': 'Share your neighborhood publicly and keep exact home addresses private.',
+    },
+  ];
+}
