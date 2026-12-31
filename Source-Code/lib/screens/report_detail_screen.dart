@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../models/pet_report.dart';
+import '../services/moderation_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_buttons.dart';
 import '../widgets/app_card.dart';
@@ -21,6 +22,7 @@ class ReportDetailScreen extends StatefulWidget {
 }
 
 class _ReportDetailScreenState extends State<ReportDetailScreen> {
+  final _moderationService = ModerationService();
   late ReportStatus _status = widget.report.status;
   late String _description = widget.report.description;
   late String _area = widget.report.area;
@@ -169,6 +171,31 @@ class _ReportDetailScreenState extends State<ReportDetailScreen> {
     descCtrl.dispose();
   }
 
+  Future<void> _flagReport() async {
+    final reason = await showDialog<ModerationReason>(
+      context: context,
+      builder: (ctx) => SimpleDialog(
+        title: const Text('Report Inappropriate Content'),
+        children: ModerationReason.values
+            .map(
+              (r) => SimpleDialogOption(
+                onPressed: () => Navigator.of(ctx).pop(r),
+                child: Text(r.label),
+              ),
+            )
+            .toList(),
+      ),
+    );
+    if (reason == null || !mounted) return;
+    _moderationService.submitFlag(reportId: widget.report.id, reason: reason);
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Report flagged for moderation review. Thank you.'),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final r = widget.report;
@@ -190,6 +217,11 @@ class _ReportDetailScreenState extends State<ReportDetailScreen> {
               tooltip: 'Edit report',
               icon: const Icon(Icons.edit_outlined),
             ),
+          IconButton(
+            onPressed: _flagReport,
+            tooltip: 'Report inappropriate content',
+            icon: const Icon(Icons.flag_outlined),
+          ),
         ],
       ),
       body: SafeArea(
