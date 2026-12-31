@@ -1,4 +1,4 @@
-package com.example.rainwater_calculator
+package com.lostpawfinder.app
 
 import io.flutter.embedding.android.FlutterActivity
 
