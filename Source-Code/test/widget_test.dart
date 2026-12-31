@@ -3,12 +3,30 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lost_paw_finder/app.dart';
 
 void main() {
-  testWidgets('LostPawFinder shell renders navigation tabs', (tester) async {
+  testWidgets('Bottom navigation switches between all 5 screens', (tester) async {
     await tester.pumpWidget(const LostPawFinderApp(skipSplash: true));
-    expect(find.text('Home'), findsOneWidget);
-    expect(find.text('Explore'), findsOneWidget);
-    expect(find.text('Report'), findsOneWidget);
-    expect(find.text('Alerts'), findsOneWidget);
-    expect(find.text('Profile'), findsOneWidget);
+
+    // Starts on Home
+    expect(find.text('Help bring pets home'), findsOneWidget);
+
+    // Switch to Explore
+    await tester.tap(find.text('Explore'));
+    await tester.pumpAndSettle();
+    expect(find.text('5 reports'), findsOneWidget);
+
+    // Switch to Report
+    await tester.tap(find.text('Report'));
+    await tester.pumpAndSettle();
+    expect(find.text('Create a Report'), findsOneWidget);
+
+    // Switch to Alerts
+    await tester.tap(find.text('Alerts'));
+    await tester.pumpAndSettle();
+    expect(find.text('Possible match for Max'), findsOneWidget);
+
+    // Switch to Profile
+    await tester.tap(find.text('Profile'));
+    await tester.pumpAndSettle();
+    expect(find.text('Community Member'), findsOneWidget);
   });
 }
